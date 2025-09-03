@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roguelike This or That</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .star {
+            position: absolute;
+            background: #fff;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 20px #00ff88; }
+            to { text-shadow: 0 0 30px #00ff88, 0 0 40px #00ff88; }
+        }
+
+        h1 {
+            font-size: 3.5em;
+            margin-bottom: 10px;
+            color: #00ff88;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            color: #88ccff;
+            margin-bottom: 20px;
+        }
+
+        .score {
+            font-size: 1.5em;
+            color: #ffaa00;
+            margin-bottom: 20px;
+        }
+
+        .battle-arena {
+            display: flex;
+            gap: 40px;
+            width: 100%;
+            max-width: 900px;
+            margin-bottom: 30px;
+            align-items: stretch;
+        }
+
+        .game-card {
+            flex: 1;
+            background: linear-gradient(145deg, #2a2a4a, #1a1a3a);
+            border: 2px solid #444;
+            border-radius: 15px;
+            padding: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .game-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+            transition: transform 0.5s;
+            transform: translateX(-100%);
+        }
+
+        .game-card:hover::before {
+            transform: translateX(100%);
+        }
+
+        .game-card:hover {
+            transform: translateY(-10px) scale(1.05);
+            border-color: #00ff88;
+            box-shadow: 0 15px 40px rgba(0, 255, 136, 0.3);
+        }
+
+        .game-card.selected {
+            border-color: #ffaa00;
+            box-shadow: 0 0 30px rgba(255, 170, 0, 0.5);
+            animation: pulse 0.6s ease-in-out;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .game-title {
+            font-size: 2em;
+            margin-bottom: 15px;
+            color: #00ff88;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        .game-description {
+            font-size: 1em;
+            color: #cccccc;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .game-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        .tag {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .vs-text {
+            font-size: 3em;
+            color: #ff6b6b;
+            font-weight: bold;
+            text-shadow: 0 0 15px rgba(255, 107, 107, 0.5);
+            animation: float 3s ease-in-out infinite;
+            align-self: center;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 107, 107, 0.4);
+            background: linear-gradient(45deg, #ff5252, #ff7979);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .results {
+            margin-top: 30px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 15px;
+            border: 1px solid rgba(0, 255, 136, 0.3);
+        }
+
+        .results h3 {
+            color: #00ff88;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        @media (max-width: 768px) {
+            .battle-arena {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            .vs-text {
+                order: 1;
+                margin: 10px 0;
+            }
+            
+            h1 {
+                font-size: 2.5em;
+            }
+            
+            .game-card {
+                min-height: 250px;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars" id="stars"></div>
+    
+    <div class="container">
+        <div class="header">
+            <h1>Roguelike Royale</h1>
+            <p class="subtitle">Choose your champion in the ultimate indie game showdown!</p>
+            <div class="score">Battles Won: <span id="score">0</span></div>
+        </div>
+
+        <div class="battle-arena">
+            <div class="game-card" id="game1" onclick="selectGame(0)">
+                <h2 class="game-title" id="title1"></h2>
+                <p class="game-description" id="desc1"></p>
+                <div class="game-tags" id="tags1"></div>
+            </div>
+            
+            <div class="vs-text">VS</div>
+            
+            <div class="game-card" id="game2" onclick="selectGame(1)">
+                <h2 class="game-title" id="title2"></h2>
+                <p class="game-description" id="desc2"></p>
+                <div class="game-tags" id="tags2"></div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn" onclick="newBattle()">Next Battle</button>
+            <button class="btn" onclick="showResults()">View Stats</button>
+            <button class="btn" onclick="resetStats()">Reset</button>
+        </div>
+
+        <div class="results" id="results" style="display: none;">
+            <h3>Battle Statistics</h3>
+            <div id="resultsList"></div>
+        </div>
+    </div>
+
+    <script>
+        const roguelikeGames = [
+            {
+                title: "The Binding of Isaac",
+                description: "A dark twin-stick shooter where tears are your weapon. Navigate through procedurally generated dungeons filled with biblical horror and disturbing imagery.",
+                tags: ["Twin-Stick", "Dark Humor", "Bullet Hell"]
+            },
+            {
+                title: "Balatro",
+                description: "A poker-inspired deck-builder that turns card games into mathematical mayhem. Build impossible hands and break the rules of traditional poker.",
+                tags: ["Deck Building", "Poker", "Math Puzzle"]
+            },
+            {
+                title: "Dead Cells",
+                description: "A souls-like metroidvania with buttery smooth combat. Master interconnected levels that change with each death while perfecting your skills.",
+                tags: ["Metroidvania", "Souls-like", "Combat Focus"]
+            },
+            {
+                title: "Hyper Light Drifter",
+                description: "A beautiful pixel art adventure inspired by Zelda. Explore a mysterious world with tight combat and an atmospheric soundtrack.",
+                tags: ["Pixel Art", "Zelda-like", "Atmospheric"]
+            },
+            {
+                title: "Risk of Rain 2",
+                description: "A 3D multiplayer roguelike where time is your enemy. Stack items to become incredibly overpowered while difficulty scales exponentially.",
+                tags: ["3D", "Multiplayer", "Power Fantasy"]
+            },
+            {
+                title: "BlazBlue Entropy Effect",
+                description: "A fighting game meets roguelike mashup. Chain devastating combos while progressing through randomly generated stages.",
+                tags: ["Fighting Game", "Combo System", "Anime Style"]
+            },
+            {
+                title: "Hades",
+                description: "Escape the underworld in this narrative-rich hack-and-slash. Every death advances the story in this critically acclaimed adventure.",
+                tags: ["Narrative Rich", "Hack & Slash", "Greek Myth"]
+            },
+            {
+                title: "FTL: Faster Than Light",
+                description: "Manage a spaceship crew in this real-time strategy roguelike. Make tough decisions while fleeing across the galaxy.",
+                tags: ["Space", "Strategy", "Management"]
+            },
+            {
+                title: "Enter the Gungeon",
+                description: "A bullet hell dungeon crawler with gun-based puns. Dodge roll through rooms filled with creative weapons and enemies.",
+                tags: ["Bullet Hell", "Puns", "Creative Weapons"]
+            },
+            {
+                title: "Spelunky 2",
+                description: "A precision platformer where every pixel matters. Explore underground caverns with perfect controls and hidden secrets.",
+                tags: ["Platformer", "Precision", "Secrets"]
+            },
+            {
+                title: "Rogue Legacy 2",
+                description: "A genealogical metroidvania where your children continue your quest. Each heir has unique traits that affect gameplay.",
+                tags: ["Metroidvania", "Generational", "Trait System"]
+            },
+            {
+                title: "The Gunfire Reborn",
+                description: "A first-person shooter with RPG elements and anthropomorphic animals. Co-op friendly with unique character abilities.",
+                tags: ["FPS", "Co-op", "Anthropomorphic"]
+            },
+            {
+                title: "Slay the Spire",
+                description: "The definitive deck-building roguelike that started it all. Craft powerful card combinations while ascending a mysterious spire.",
+                tags: ["Deck Building", "Strategy", "Turn-Based"]
+            },
+            {
+                title: "Downwell",
+                description: "A minimalist vertical platformer about falling down a well. Simple controls hide deep, addictive gameplay with perfect difficulty curves.",
+                tags: ["Minimalist", "Vertical", "Addictive"]
+            },
+            {
+                title: "Wizard of Legend",
+                description: "A fast-paced dungeon crawler focused on spell combinations. Master dozens of magical abilities and chain devastating combos.",
+                tags: ["Magic System", "Fast-Paced", "Combo Heavy"]
+            },
+            {
+                title: "Cult of the Lamb",
+                description: "Lead a cult of woodland creatures in this action-roguelike meets management sim. Build your following while crusading through mystical lands.",
+                tags: ["Cult Management", "Action RPG", "Dark Cute"]
+            }
+        ];
+
+        let currentPair = [];
+        let gameStats = {};
+        let score = 0;
+        let totalBattles = 0;
+
+        // Initialize game stats
+        roguelikeGames.forEach(game => {
+            gameStats[game.title] = 0;
+        });
+
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            const numStars = 100;
+            
+            for (let i = 0; i < numStars; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.width = Math.random() * 3 + 1 + 'px';
+                star.style.height = star.style.width;
+                star.style.animationDelay = Math.random() * 3 + 's';
+                starsContainer.appendChild(star);
+            }
+        }
+
+        function getRandomPair() {
+            const shuffled = [...roguelikeGames].sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, 2);
+        }
+
+        function displayGames(games) {
+            currentPair = games;
+            
+            document.getElementById('title1').textContent = games[0].title;
+            document.getElementById('desc1').textContent = games[0].description;
+            document.getElementById('tags1').innerHTML = games[0].tags.map(tag => 
+                `<span class="tag">${tag}</span>`
+            ).join('');
+            
+            document.getElementById('title2').textContent = games[1].title;
+            document.getElementById('desc2').textContent = games[1].description;
+            document.getElementById('tags2').innerHTML = games[1].tags.map(tag => 
+                `<span class="tag">${tag}</span>`
+            ).join('');
+            
+            // Reset card states
+            document.getElementById('game1').classList.remove('selected');
+            document.getElementById('game2').classList.remove('selected');
+        }
+
+        function selectGame(index) {
+            const selectedGame = currentPair[index];
+            const selectedCard = document.getElementById(`game${index + 1}`);
+            const otherCard = document.getElementById(`game${index === 0 ? 2 : 1}`);
+            
+            // Add selection effect
+            selectedCard.classList.add('selected');
+            otherCard.classList.remove('selected');
+            
+            // Update stats
+            gameStats[selectedGame.title]++;
+            score++;
+            totalBattles++;
+            
+            document.getElementById('score').textContent = score;
+            
+            // Auto-advance to next battle after a short delay
+            setTimeout(() => {
+                newBattle();
+            }, 1000);
+        }
+
+        function newBattle() {
+            const newPair = getRandomPair();
+            displayGames(newPair);
+            document.getElementById('results').style.display = 'none';
+        }
+
+        function showResults() {
+            const resultsDiv = document.getElementById('results');
+            const resultsListDiv = document.getElementById('resultsList');
+            
+            // Sort games by wins
+            const sortedStats = Object.entries(gameStats)
+                .sort(([,a], [,b]) => b - a)
+                .filter(([,wins]) => wins > 0);
+            
+            if (sortedStats.length === 0) {
+                resultsListDiv.innerHTML = '<p>No battles fought yet! Start choosing your favorites!</p>';
+            } else {
+                resultsListDiv.innerHTML = sortedStats.map(([game, wins]) => {
+                    const percentage = totalBattles > 0 ? ((wins / totalBattles) * 100).toFixed(1) : 0;
+                    return `
+                        <div class="result-item">
+                            <span>${game}</span>
+                            <span>${wins} wins (${percentage}%)</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+            
+            resultsDiv.style.display = 'block';
+        }
+
+        function resetStats() {
+            gameStats = {};
+            roguelikeGames.forEach(game => {
+                gameStats[game.title] = 0;
+            });
+            score = 0;
+            totalBattles = 0;
+            document.getElementById('score').textContent = score;
+            document.getElementById('results').style.display = 'none';
+            newBattle();
+        }
+
+        // Initialize the page
+        createStars();
+        newBattle();
+    </script>
+</body>
+</html>
